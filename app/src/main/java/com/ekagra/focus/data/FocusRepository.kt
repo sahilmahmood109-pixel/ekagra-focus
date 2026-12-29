@@ -16,8 +16,22 @@ class FocusRepository private constructor(context: Context) {
     private val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val lock = Any()
-    private val _state = MutableStateFlow(loadStateFromPrefs())
+    @Volatile
+    private var cachedRulesState: EkagraState? = loadStateFromPrefs()
+    private val _state = MutableStateFlow(cachedRulesState ?: EkagraState())
     val state: StateFlow<EkagraState> = _state.asStateFlow()
+
+    private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == KEY_STATE_JSON) {
+            synchronized(lock) {
+                cachedRulesState = null
+            }
+        }
+    }
+
+    init {
+        prefs.registerOnSharedPreferenceChangeListener(prefsListener)
+    }
 
     fun addTask(title: String, tag: TaskTag) {
         val cleaned = title.trim()
@@ -180,21 +194,28 @@ class FocusRepository private constructor(context: Context) {
 
     fun updateRemainingSeconds(seconds: Int) {
         val safeSeconds = seconds.coerceAtLeast(0)
-        updateState { current ->
-            if (current.remainingSecondsSnapshot == safeSeconds) current
-            else current.copy(remainingSecondsSnapshot = safeSeconds)
+        synchronized(lock) {
+            val current = _state.value
+            if (current.remainingSecondsSnapshot == safeSeconds) return
+            val updated = current.copy(remainingSecondsSnapshot = safeSeconds)
+            _state.value = updated
+            if (safeSeconds % 10 == 0 || safeSeconds == 0) {
+                persistState(updated)
+                cachedRulesState = updated
+            }
         }
     }
 
     /**
-     * Reads the latest persisted rules directly from SharedPreferences so
-     * [com.ekagra.focus.service.FocusMonitorService] always enforces
-     * fresh state even across process wakeups.
+     * Checks whether [packageName] is currently blocked using the fast in-memory
+     * cache, falling back to SharedPreferences if invalidated or in a fresh process.
      */
     fun isPackageBlocked(packageName: String): Boolean {
         val pkg = packageName.trim()
         if (pkg.isEmpty() || pkg == AppCatalog.SELF_PACKAGE) return false
-        val latest = synchronized(lock) { loadStateFromPrefs() }
+        val latest = synchronized(lock) {
+            cachedRulesState ?: loadStateFromPrefs().also { cachedRulesState = it }
+        }
         if (!latest.shieldActive) return false
         return if (latest.allowModeOnly) {
             pkg !in latest.allowedPackages
@@ -205,11 +226,13 @@ class FocusRepository private constructor(context: Context) {
 
     private fun updateState(transform: (EkagraState) -> EkagraState) {
         synchronized(lock) {
-            val base = loadStateFromPrefs()
+            val loaded = cachedRulesState ?: loadStateFromPrefs()
+            val base = loaded.copy(remainingSecondsSnapshot = _state.value.remainingSecondsSnapshot)
             val updated = transform(base)
-            if (updated != base) {
+            if (updated != loaded) {
                 persistState(updated)
             }
+            cachedRulesState = updated
             _state.value = updated
         }
     }

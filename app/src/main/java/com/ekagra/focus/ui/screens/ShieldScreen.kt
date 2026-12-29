@@ -3,6 +3,11 @@ package com.ekagra.focus.ui.screens
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -69,17 +75,30 @@ fun ShieldScreen(
 
     var usageStatsGranted by remember { mutableStateOf(PermissionHelper.isUsageStatsGranted(context)) }
     var overlayGranted by remember { mutableStateOf(PermissionHelper.canDrawOverlays(context)) }
+    var batteryIgnored by remember { mutableStateOf(PermissionHelper.isIgnoringBatteryOptimizations(context)) }
 
     DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 usageStatsGranted = PermissionHelper.isUsageStatsGranted(context)
                 overlayGranted = PermissionHelper.canDrawOverlays(context)
+                batteryIgnored = PermissionHelper.isIgnoringBatteryOptimizations(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
+
+    val haloTransition = rememberInfiniteTransition(label = "shieldHalo")
+    val haloScale by haloTransition.animateFloat(
+        initialValue = 0.9f,
+        targetValue = 1.18f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1800),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "haloScale"
+    )
 
     var searchQuery by remember { mutableStateOf("") }
     var manualPackage by remember { mutableStateOf("") }
@@ -91,6 +110,8 @@ fun ShieldScreen(
             it.appName.lowercase().contains(q) || it.packageName.lowercase().contains(q)
         }
     }
+
+    val activeRuleCount = if (state.allowModeOnly) state.allowedPackages.size else state.blockedPackages.size
 
     LazyColumn(
         modifier = Modifier
@@ -128,7 +149,7 @@ fun ShieldScreen(
             }
         }
 
-        // Calm hero Shield MinimalCard with concentric halo dot when active
+        // Calm hero Shield MinimalCard with pulsing emerald halo dot when active
         item {
             val active = state.shieldActive
             MinimalCard(
@@ -145,17 +166,20 @@ fun ShieldScreen(
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                         modifier = Modifier.weight(1f)
                     ) {
-                        // Subtle concentric halo status dot
                         Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                                    else MaterialTheme.colorScheme.surfaceVariant
-                                ),
+                            modifier = Modifier.size(34.dp),
                             contentAlignment = Alignment.Center
                         ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .scale(if (active) haloScale else 1f)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                                        else MaterialTheme.colorScheme.surfaceVariant
+                                    )
+                            )
                             Box(
                                 modifier = Modifier
                                     .size(18.dp)
@@ -185,10 +209,11 @@ fun ShieldScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = if (active) "Active · protecting your attention"
+                                text = if (active) "Actively guarding"
                                 else "Inactive",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (active) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -314,6 +339,17 @@ fun ShieldScreen(
                     thickness = 0.75.dp,
                     color = MaterialTheme.colorScheme.outlineVariant
                 )
+                MinimalPermissionRow(
+                    title = "Unrestricted Battery",
+                    subtitle = "Recommended · prevents OS from pausing Shield",
+                    granted = batteryIgnored,
+                    onGrant = { PermissionHelper.openBatteryOptimizationSettings(context) }
+                )
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                    thickness = 0.75.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
 
                 Row(
                     modifier = Modifier
@@ -351,13 +387,35 @@ fun ShieldScreen(
             }
         }
 
-        // Search & manual package input
+        // Search & manual package input with crisp count badge
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SectionEyebrow(
-                    text = if (state.allowModeOnly) "Allowed apps" else "Blocked apps",
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SectionEyebrow(
+                        text = if (state.allowModeOnly) "Allowed apps" else "Blocked apps"
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .padding(horizontal = 10.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = "$activeRuleCount",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
 
                 MinimalCard(
                     modifier = Modifier.fillMaxWidth(),

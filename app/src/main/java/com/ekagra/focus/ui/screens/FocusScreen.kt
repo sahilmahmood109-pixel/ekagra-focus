@@ -1,6 +1,10 @@
 package com.ekagra.focus.ui.screens
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -47,6 +51,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
@@ -86,6 +92,26 @@ fun FocusScreen(
         label = "watchDialProgress"
     )
 
+    val breathingTransition = rememberInfiniteTransition(label = "dialGlow")
+    val glowPulse by breathingTransition.animateFloat(
+        initialValue = 0.08f,
+        targetValue = 0.22f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2800),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "glowPulse"
+    )
+    val dotAlpha by breathingTransition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1200),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "liveDotAlpha"
+    )
+
     val goalFraction = remember(state.focusMinutesToday, state.dailyGoalMinutes) {
         if (state.dailyGoalMinutes <= 0) 0f
         else (state.focusMinutesToday.toFloat() / state.dailyGoalMinutes.toFloat()).coerceIn(0f, 1f)
@@ -107,9 +133,9 @@ fun FocusScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(scrollState)
-            .padding(horizontal = 24.dp, vertical = 18.dp),
+            .padding(horizontal = 24.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(24.dp)
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         // Segmented mode selector
         SegmentedPillBar(
@@ -122,15 +148,16 @@ fun FocusScreen(
             onSelect = { viewModel.setMode(it) }
         )
 
-        // Precision watch-dial circular timer
+        // Precision watch-dial circular timer with ambient breathing glow
         val tickMinorColor = MaterialTheme.colorScheme.outlineVariant
         val tickMajorColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
         val trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
         val arcColor = MaterialTheme.colorScheme.primary
+        val effectiveGlow = if (uiState.isRunning) glowPulse else 0.06f
 
         Box(
             modifier = Modifier
-                .size(276.dp)
+                .size(282.dp)
                 .padding(4.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -138,8 +165,23 @@ fun FocusScreen(
                 val centerPt = Offset(size.width / 2f, size.height / 2f)
                 val outerRadius = size.minDimension / 2f
 
+                // Subtle radial ambient glow behind the watch dial
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            arcColor.copy(alpha = effectiveGlow),
+                            arcColor.copy(alpha = effectiveGlow * 0.35f),
+                            Color.Transparent
+                        ),
+                        center = centerPt,
+                        radius = outerRadius
+                    ),
+                    radius = outerRadius,
+                    center = centerPt
+                )
+
                 // 60 delicate watch-dial perimeter ticks
-                val tickOuter = outerRadius - 2.dp.toPx()
+                val tickOuter = outerRadius - 6.dp.toPx()
                 for (i in 0 until 60) {
                     val angleRad = ((i * 6f) - 90f) * (PI / 180.0)
                     val isMajor = i % 5 == 0
@@ -163,7 +205,7 @@ fun FocusScreen(
                 }
 
                 // Refined inner progress track
-                val ringRadius = outerRadius - 24.dp.toPx()
+                val ringRadius = outerRadius - 28.dp.toPx()
                 val ringTopLeft = Offset(centerPt.x - ringRadius, centerPt.y - ringRadius)
                 val ringSize = Size(ringRadius * 2f, ringRadius * 2f)
 
@@ -203,14 +245,27 @@ fun FocusScreen(
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = if (uiState.isRunning) "$modeCaption · In progress" else modeCaption,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontWeight = FontWeight.Normal,
-                        letterSpacing = 0.2.sp
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (uiState.isRunning) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = dotAlpha))
+                        )
+                    }
+                    Text(
+                        text = if (uiState.isRunning) "$modeCaption · Live" else modeCaption,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontWeight = FontWeight.Normal,
+                            letterSpacing = 0.3.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
 

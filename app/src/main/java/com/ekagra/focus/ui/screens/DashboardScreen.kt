@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -367,12 +368,25 @@ private fun MinimalWeeklyBarChart(
             val x = slotWidth * index + (slotWidth - barWidth) / 2f
             val y = chartHeight - barHeight
 
-            drawRoundRect(
-                color = if (index == barCount - 1) todayBarColor else barColor,
-                topLeft = Offset(x, y),
-                size = Size(barWidth, barHeight),
-                cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
-            )
+            if (index == barCount - 1) {
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(todayBarColor, todayBarColor.copy(alpha = 0.6f)),
+                        startY = y,
+                        endY = chartHeight
+                    ),
+                    topLeft = Offset(x, y),
+                    size = Size(barWidth, barHeight),
+                    cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
+                )
+            } else {
+                drawRoundRect(
+                    color = barColor,
+                    topLeft = Offset(x, y),
+                    size = Size(barWidth, barHeight),
+                    cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
+                )
+            }
         }
 
         val goalRatio = (goalMinutes.toFloat() / maxVal).coerceIn(0f, 1f)

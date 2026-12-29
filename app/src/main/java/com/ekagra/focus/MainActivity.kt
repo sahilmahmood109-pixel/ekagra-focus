@@ -140,11 +140,25 @@ private fun EkagraApp(
                             selected = selected,
                             onClick = { selectedTab = tab },
                             icon = {
-                                Icon(
-                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                    contentDescription = tab.label,
-                                    modifier = Modifier.size(22.dp)
-                                )
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                        contentDescription = tab.label,
+                                        modifier = Modifier.size(21.dp)
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(width = if (selected) 14.dp else 4.dp, height = 2.5.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (selected) MaterialTheme.colorScheme.primary
+                                                else Color.Transparent
+                                            )
+                                    )
+                                }
                             },
                             label = {
                                 Text(
