@@ -1,6 +1,6 @@
 {
   "versionCode": 2,
   "versionName": "2.0.0",
-  "apkUrl": "https://github.com/sahilmahmood109-pixel/ekagra-focus/releases/download/v2.0.0/Ekagra-v2.0.0.apk",
+  "apkUrl": "https://raw.githubusercontent.com/sahilmahmood109-pixel/ekagra-focus/main/releases/Ekagra-v2.0.0.apk",
   "notes": "Duolingo-inspired UI redesign with 3D tactile buttons, Streak & XP gamification, UsageStats Focus Shield (no Accessibility Service), and in-app OTA auto-updater."
 }
