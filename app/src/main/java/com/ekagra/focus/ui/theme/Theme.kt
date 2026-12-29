@@ -11,132 +11,140 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-object DuoColors {
-    val Green = Color(0xFF58CC02)
-    val GreenDark = Color(0xFF58A700)
-    val Blue = Color(0xFF1CB0F6)
-    val BlueDark = Color(0xFF1899D6)
-    val Gold = Color(0xFFFFC800)
-    val GoldDark = Color(0xFFE5B400)
-    val Orange = Color(0xFFFF9600)
-    val OrangeDark = Color(0xFFCC7800)
-    val Red = Color(0xFFFF4B4B)
-    val RedDark = Color(0xFFEA2B2B)
-    val Purple = Color(0xFFCE82FF)
-    val PurpleDark = Color(0xFFA568CC)
-    val GrayBorderLight = Color(0xFFE5E5E5)
-    val GrayBorderDark = Color(0xFF37464F)
-    val SurfaceLight = Color(0xFFFFFFFF)
-    val BgLight = Color(0xFFF7F7F7)
-    val SurfaceDark = Color(0xFF1B2A30)
-    val BgDark = Color(0xFF131F24)
+object EkagraPalette {
+    // Light — Warm Alabaster Paper
+    val AlabasterBg = Color(0xFFFBFBF9)
+    val IvorySurface = Color(0xFFFFFFFF)
+    val LinenSurfaceVariant = Color(0xFFF3F3EE)
+    val InkPrimary = Color(0xFF141413)
+    val InkMuted = Color(0xFF6F6F69)
+    val HairlineLight = Color(0xFFEAEAE4)
+    val ForestEmerald = Color(0xFF1E5C45)
+    val ForestEmeraldContainer = Color(0xFFE8F1ED)
+    val ForestEmeraldInk = Color(0xFF143E2F)
+    val ChampagneAmber = Color(0xFFB07D3A)
+    val MutedCrimson = Color(0xFFB8423B)
+
+    // Dark — Opal Obsidian
+    val ObsidianBg = Color(0xFF0B0C0E)
+    val ObsidianSurface = Color(0xFF141619)
+    val ObsidianSurfaceVariant = Color(0xFF1D2025)
+    val ChalkPrimary = Color(0xFFF4F4F1)
+    val SlateMuted = Color(0xFF8A8D94)
+    val HairlineDark = Color(0xFF23262B)
+    val LuminousSage = Color(0xFF7CB99E)
+    val LuminousSageContainer = Color(0xFF192B24)
+    val LuminousSageInk = Color(0xFFCDE9DC)
+    val WarmGoldDark = Color(0xFFD4A362)
+    val SoftCrimsonDark = Color(0xFFDC6B65)
 }
 
-private val EkagraDuoLightScheme = lightColorScheme(
-    primary = DuoColors.Green,
+private val EkagraLightColorScheme = lightColorScheme(
+    primary = EkagraPalette.ForestEmerald,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFD7FFB8),
-    onPrimaryContainer = Color(0xFF285E00),
-    secondary = DuoColors.Blue,
+    primaryContainer = EkagraPalette.ForestEmeraldContainer,
+    onPrimaryContainer = EkagraPalette.ForestEmeraldInk,
+    secondary = EkagraPalette.InkPrimary,
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFDDF4FF),
-    onSecondaryContainer = Color(0xFF0A4F73),
-    tertiary = DuoColors.Gold,
-    onTertiary = Color(0xFF4B3700),
-    tertiaryContainer = Color(0xFFFFF3C2),
-    onTertiaryContainer = Color(0xFF5C4300),
-    background = DuoColors.BgLight,
-    onBackground = Color(0xFF3C3C3C),
-    surface = DuoColors.SurfaceLight,
-    onSurface = Color(0xFF3C3C3C),
-    surfaceVariant = Color(0xFFF0F0F0),
-    onSurfaceVariant = Color(0xFF777777),
-    outline = DuoColors.GrayBorderLight,
-    outlineVariant = DuoColors.GrayBorderLight,
-    error = DuoColors.Red,
+    secondaryContainer = EkagraPalette.LinenSurfaceVariant,
+    onSecondaryContainer = EkagraPalette.InkPrimary,
+    tertiary = EkagraPalette.ChampagneAmber,
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFF7F1E8),
+    onTertiaryContainer = Color(0xFF4B3516),
+    background = EkagraPalette.AlabasterBg,
+    onBackground = EkagraPalette.InkPrimary,
+    surface = EkagraPalette.IvorySurface,
+    onSurface = EkagraPalette.InkPrimary,
+    surfaceVariant = EkagraPalette.LinenSurfaceVariant,
+    onSurfaceVariant = EkagraPalette.InkMuted,
+    outline = EkagraPalette.HairlineLight,
+    outlineVariant = EkagraPalette.HairlineLight,
+    error = EkagraPalette.MutedCrimson,
     onError = Color.White,
-    errorContainer = Color(0xFFFFDFE0),
-    onErrorContainer = Color(0xFF7A1414)
+    errorContainer = Color(0xFFF8E9E8),
+    onErrorContainer = Color(0xFF5A1E1A)
 )
 
-private val EkagraDuoDarkScheme = darkColorScheme(
-    primary = DuoColors.Green,
-    onPrimary = Color(0xFF102A00),
-    primaryContainer = Color(0xFF234510),
-    onPrimaryContainer = Color(0xFFCBFF9E),
-    secondary = DuoColors.Blue,
-    onSecondary = Color(0xFF00273B),
-    secondaryContainer = Color(0xFF163D52),
-    onSecondaryContainer = Color(0xFFBCEBFF),
-    tertiary = DuoColors.Gold,
-    onTertiary = Color(0xFF3B2B00),
-    tertiaryContainer = Color(0xFF4D3B00),
-    onTertiaryContainer = Color(0xFFFFE680),
-    background = DuoColors.BgDark,
-    onBackground = Color(0xFFF1F7FA),
-    surface = DuoColors.SurfaceDark,
-    onSurface = Color(0xFFF1F7FA),
-    surfaceVariant = Color(0xFF253740),
-    onSurfaceVariant = Color(0xFFAABBC4),
-    outline = DuoColors.GrayBorderDark,
-    outlineVariant = DuoColors.GrayBorderDark,
-    error = DuoColors.Red,
-    onError = Color.White,
-    errorContainer = Color(0xFF4F1D1D),
-    onErrorContainer = Color(0xFFFFCACA)
+private val EkagraDarkColorScheme = darkColorScheme(
+    primary = EkagraPalette.LuminousSage,
+    onPrimary = Color(0xFF0B1F17),
+    primaryContainer = EkagraPalette.LuminousSageContainer,
+    onPrimaryContainer = EkagraPalette.LuminousSageInk,
+    secondary = EkagraPalette.ChalkPrimary,
+    onSecondary = Color(0xFF111214),
+    secondaryContainer = EkagraPalette.ObsidianSurfaceVariant,
+    onSecondaryContainer = EkagraPalette.ChalkPrimary,
+    tertiary = EkagraPalette.WarmGoldDark,
+    onTertiary = Color(0xFF281B09),
+    tertiaryContainer = Color(0xFF2B2216),
+    onTertiaryContainer = Color(0xFFECD5B6),
+    background = EkagraPalette.ObsidianBg,
+    onBackground = EkagraPalette.ChalkPrimary,
+    surface = EkagraPalette.ObsidianSurface,
+    onSurface = EkagraPalette.ChalkPrimary,
+    surfaceVariant = EkagraPalette.ObsidianSurfaceVariant,
+    onSurfaceVariant = EkagraPalette.SlateMuted,
+    outline = EkagraPalette.HairlineDark,
+    outlineVariant = EkagraPalette.HairlineDark,
+    error = EkagraPalette.SoftCrimsonDark,
+    onError = Color(0xFF311110),
+    errorContainer = Color(0xFF361C1B),
+    onErrorContainer = Color(0xFFF5C9C7)
 )
 
-private val EkagraDuoTypography = Typography(
+private val EkagraEditorialTypography = Typography(
     displayLarge = TextStyle(
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 52.sp,
-        lineHeight = 58.sp,
-        letterSpacing = (-1.2).sp
+        fontWeight = FontWeight.Light,
+        fontSize = 56.sp,
+        lineHeight = 62.sp,
+        letterSpacing = (-1.5).sp
     ),
     headlineMedium = TextStyle(
-        fontWeight = FontWeight.ExtraBold,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 24.sp,
         lineHeight = 30.sp,
-        letterSpacing = (-0.3).sp
+        letterSpacing = (-0.5).sp
     ),
     titleLarge = TextStyle(
-        fontWeight = FontWeight.Bold,
-        fontSize = 20.sp,
-        lineHeight = 26.sp,
-        letterSpacing = (-0.2).sp
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 19.sp,
+        lineHeight = 25.sp,
+        letterSpacing = (-0.3).sp
     ),
     titleMedium = TextStyle(
-        fontWeight = FontWeight.Bold,
-        fontSize = 16.sp,
-        lineHeight = 22.sp
+        fontWeight = FontWeight.Medium,
+        fontSize = 15.sp,
+        lineHeight = 21.sp,
+        letterSpacing = (-0.1).sp
     ),
     bodyLarge = TextStyle(
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.Normal,
         fontSize = 15.sp,
         lineHeight = 22.sp
     ),
     bodyMedium = TextStyle(
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.Normal,
         fontSize = 13.sp,
         lineHeight = 19.sp
     ),
     labelLarge = TextStyle(
-        fontWeight = FontWeight.ExtraBold,
+        fontWeight = FontWeight.Medium,
         fontSize = 14.sp,
         lineHeight = 20.sp,
-        letterSpacing = 0.4.sp
+        letterSpacing = 0.1.sp
     ),
     labelMedium = TextStyle(
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
         lineHeight = 16.sp,
         letterSpacing = 0.2.sp
     ),
     labelSmall = TextStyle(
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
         lineHeight = 14.sp,
-        letterSpacing = 0.3.sp
+        letterSpacing = 0.4.sp
     )
 )
 
@@ -145,11 +153,11 @@ fun EkagraTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) EkagraDuoDarkScheme else EkagraDuoLightScheme
+    val colorScheme = if (darkTheme) EkagraDarkColorScheme else EkagraLightColorScheme
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = EkagraDuoTypography,
+        typography = EkagraEditorialTypography,
         content = content
     )
 }

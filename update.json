@@ -1,6 +1,6 @@
 {
-  "versionCode": 2,
-  "versionName": "2.0.0",
-  "apkUrl": "https://raw.githubusercontent.com/sahilmahmood109-pixel/ekagra-focus/main/releases/Ekagra-v2.0.0.apk",
-  "notes": "Duolingo-inspired UI redesign with 3D tactile buttons, Streak & XP gamification, UsageStats Focus Shield (no Accessibility Service), and in-app OTA auto-updater."
+  "versionCode": 3,
+  "versionName": "3.0.0",
+  "apkUrl": "https://raw.githubusercontent.com/sahilmahmood109-pixel/ekagra-focus/main/releases/Ekagra-v3.0.0.apk",
+  "notes": "Obsidian & Ivory premium minimalist redesign (Opal / Things 3 / Linear style) with watch-dial timer, thin hairline cards, serene pause overlay, and zero clutter."
 }

@@ -12,18 +12,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -34,20 +26,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ekagra.focus.BuildConfig
 import com.ekagra.focus.EkagraViewModel
-import com.ekagra.focus.ui.theme.DuoColors
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -56,107 +44,125 @@ fun DashboardScreen(viewModel: EkagraViewModel) {
     val uiState by viewModel.uiState.collectAsState()
     val state = uiState.data
     val scrollState = rememberScrollState()
-    val dayLabels = remember { listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Today") }
+
+    val tasksDone = remember(state.tasks) { state.tasks.count { it.done } }
+    val goalFraction = remember(state.focusMinutesToday, state.dailyGoalMinutes) {
+        if (state.dailyGoalMinutes <= 0) 0f
+        else (state.focusMinutesToday.toFloat() / state.dailyGoalMinutes.toFloat()).coerceIn(0f, 1f)
+    }
+    val dayLabels = remember { listOf("M", "T", "W", "T", "F", "S", "Today") }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(scrollState)
-            .padding(horizontal = 20.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(horizontal = 24.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        // Colorful 2x2 Duolingo KPI grid
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Screen header
+        Text(
+            text = "Insights",
+            style = MaterialTheme.typography.headlineMedium.copy(
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = (-0.6).sp
+            ),
+            color = MaterialTheme.colorScheme.onBackground
+        )
+
+        // Hero MinimalCard: Focus Today + Goal bar + 3-column mini-stats
+        MinimalCard(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(20.dp)
+        ) {
+            SectionEyebrow(text = "Focus today")
+            Spacer(modifier = Modifier.height(8.dp))
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                DuoKpiCard(
-                    title = "Day Streak",
-                    value = "${state.streakDays}",
-                    subtitle = "Keep it lit!",
-                    icon = Icons.Rounded.LocalFireDepartment,
-                    accent = DuoColors.Orange,
-                    accentDark = DuoColors.OrangeDark,
-                    modifier = Modifier.weight(1f)
+                Text(
+                    text = formatMinutesCompact(state.focusMinutesToday),
+                    style = MaterialTheme.typography.displaySmall.copy(
+                        fontWeight = FontWeight.Light,
+                        letterSpacing = (-1).sp,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-                DuoKpiCard(
-                    title = "Total XP",
-                    value = "${state.xpPoints}",
-                    subtitle = "Rising fast",
-                    icon = Icons.Rounded.Star,
-                    accent = DuoColors.Gold,
-                    accentDark = DuoColors.GoldDark,
-                    modifier = Modifier.weight(1f)
+                Text(
+                    text = "of ${formatMinutesCompact(state.dailyGoalMinutes)} goal",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 5.dp)
                 )
             }
+
+            Spacer(modifier = Modifier.height(14.dp))
+            MinimalProgressBar(progress = goalFraction)
+            Spacer(modifier = Modifier.height(18.dp))
+            HorizontalDivider(thickness = 0.75.dp, color = MaterialTheme.colorScheme.outlineVariant)
+            Spacer(modifier = Modifier.height(16.dp))
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                DuoKpiCard(
-                    title = "Focus Today",
-                    value = "${state.focusMinutesToday}m",
-                    subtitle = "Goal ${state.dailyGoalMinutes}m",
-                    icon = Icons.Rounded.Schedule,
-                    accent = DuoColors.Green,
-                    accentDark = DuoColors.GreenDark,
+                MiniStat(
+                    label = "Sessions",
+                    value = "${state.sessionsToday}",
                     modifier = Modifier.weight(1f)
                 )
-                DuoKpiCard(
-                    title = "Sessions",
-                    value = "${state.sessionsToday}",
-                    subtitle = "${state.distractionsCaught} blocked",
-                    icon = Icons.Rounded.History,
-                    accent = DuoColors.Blue,
-                    accentDark = DuoColors.BlueDark,
+                Box(
+                    modifier = Modifier
+                        .width(0.75.dp)
+                        .height(34.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant)
+                )
+                MiniStat(
+                    label = "Tasks",
+                    value = "$tasksDone/${state.tasks.size}",
+                    modifier = Modifier.weight(1f)
+                )
+                Box(
+                    modifier = Modifier
+                        .width(0.75.dp)
+                        .height(34.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant)
+                )
+                MiniStat(
+                    label = "Streak",
+                    value = "${state.streakDays}d",
                     modifier = Modifier.weight(1f)
                 )
             }
         }
 
-        // Weekly Focus Trend DuoCard
-        DuoCard(modifier = Modifier.fillMaxWidth()) {
+        // Weekly Focus Trend MinimalCard
+        MinimalCard(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(20.dp)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text(
-                        text = "WEEKLY FOCUS",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 0.4.sp
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "Minutes focused each day",
-                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                DuoPill(backgroundColor = DuoColors.Green.copy(alpha = 0.16f)) {
-                    Text(
-                        text = "GOAL ${state.dailyGoalMinutes}M",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = DuoColors.GreenDark
-                    )
-                }
+                SectionEyebrow(text = "Last 7 days")
+                Text(
+                    text = "Goal ${formatMinutesCompact(state.dailyGoalMinutes)}",
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
-            DuoWeeklyBarChart(
+            MinimalWeeklyBarChart(
                 values = state.weeklyMinutes,
                 goalMinutes = state.dailyGoalMinutes,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(170.dp)
+                    .height(148.dp)
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -170,17 +176,17 @@ fun DashboardScreen(viewModel: EkagraViewModel) {
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = if (isToday) FontWeight.ExtraBold else FontWeight.Bold
+                            fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Normal
                         ),
-                        color = if (isToday) DuoColors.GreenDark
+                        color = if (isToday) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
+            Spacer(modifier = Modifier.height(16.dp))
+            HorizontalDivider(thickness = 0.75.dp, color = MaterialTheme.colorScheme.outlineVariant)
             Spacer(modifier = Modifier.height(12.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Spacer(modifier = Modifier.height(10.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -188,17 +194,17 @@ fun DashboardScreen(viewModel: EkagraViewModel) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Daily Goal",
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
+                    text = "Daily goal",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "${state.dailyGoalMinutes} min",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontFeatureSettings = "tnum",
-                        fontWeight = FontWeight.ExtraBold
+                    text = formatMinutesCompact(state.dailyGoalMinutes),
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.Medium,
+                        fontFeatureSettings = "tnum"
                     ),
-                    color = DuoColors.GreenDark
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
             Slider(
@@ -210,131 +216,96 @@ fun DashboardScreen(viewModel: EkagraViewModel) {
                 valueRange = 30f..300f,
                 steps = 17,
                 colors = SliderDefaults.colors(
-                    thumbColor = DuoColors.Green,
-                    activeTrackColor = DuoColors.Green,
+                    thumbColor = MaterialTheme.colorScheme.primary,
+                    activeTrackColor = MaterialTheme.colorScheme.primary,
                     inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant
                 )
             )
         }
 
-        // App Updates DuoCard
-        DuoCard(modifier = Modifier.fillMaxWidth()) {
+        // Updates MinimalCard
+        MinimalCard(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(20.dp)
+        ) {
+            SectionEyebrow(text = "Updates")
+            Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(DuoColors.Blue.copy(alpha = 0.16f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.SystemUpdate,
-                            contentDescription = null,
-                            tint = DuoColors.BlueDark,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    Column {
-                        Text(
-                            text = "APP UPDATES",
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 0.4.sp
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = uiState.updateStatusText ?: "Current version: v${BuildConfig.VERSION_NAME}",
-                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                DuoPill(backgroundColor = DuoColors.Blue.copy(alpha = 0.15f)) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "v${BuildConfig.VERSION_NAME}",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
-                        color = DuoColors.BlueDark
+                        text = "Ekagra v${BuildConfig.VERSION_NAME}",
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = uiState.updateStatusText ?: "Up to date",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            DuoButton(
-                text = if (uiState.isCheckingUpdate) "Checking..." else "Check for Updates",
+            Spacer(modifier = Modifier.height(14.dp))
+            MinimalOutlinedButton(
+                text = if (uiState.isCheckingUpdate) "Checking..." else "Check for updates",
                 onClick = { viewModel.checkForUpdates(manual = true) },
                 enabled = !uiState.isCheckingUpdate && !uiState.isDownloadingUpdate,
-                containerColor = DuoColors.Blue,
-                lipColor = DuoColors.BlueDark,
-                height = 46.dp,
                 modifier = Modifier.fillMaxWidth()
             )
         }
 
-        // Recent Focus Sessions DuoCard
-        DuoCard(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = "RECENT SESSIONS",
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.4.sp
-                ),
-                color = MaterialTheme.colorScheme.onSurface
+        // Recent Sessions MinimalCard
+        MinimalCard(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(vertical = 18.dp)
+        ) {
+            SectionEyebrow(
+                text = "Recent sessions",
+                modifier = Modifier.padding(horizontal = 20.dp)
             )
             Spacer(modifier = Modifier.height(10.dp))
 
             if (state.recentSessions.isEmpty()) {
                 Text(
-                    text = "Complete a focus session to see it here!",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    text = "Completed sessions will appear here.",
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 8.dp)
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
                 )
             } else {
                 state.recentSessions.forEachIndexed { index, session ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 6.dp),
+                            .padding(horizontal = 20.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = session.label,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = session.timeLabel,
-                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        DuoPill(backgroundColor = DuoColors.Green.copy(alpha = 0.16f)) {
-                            Text(
-                                text = "${session.minutes}m · +${session.minutes * 2} XP",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                color = DuoColors.GreenDark
-                            )
-                        }
+                        Text(
+                            text = session.label,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = "${session.minutes}m · ${session.timeLabel}",
+                            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     if (index < state.recentSessions.lastIndex) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                            thickness = 0.75.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant
+                        )
                     }
                 }
             }
@@ -345,80 +316,41 @@ fun DashboardScreen(viewModel: EkagraViewModel) {
 }
 
 @Composable
-private fun DuoKpiCard(
-    title: String,
+private fun MiniStat(
+    label: String,
     value: String,
-    subtitle: String,
-    icon: ImageVector,
-    accent: Color,
-    accentDark: Color,
     modifier: Modifier = Modifier
 ) {
-    DuoCard(
+    Column(
         modifier = modifier,
-        borderColor = accent.copy(alpha = 0.55f),
-        contentPadding = PaddingValues(14.dp)
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = title.uppercase(),
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.5.sp
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(accent.copy(alpha = 0.18f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = accentDark
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = value,
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontWeight = FontWeight.ExtraBold,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontWeight = FontWeight.SemiBold,
                 fontFeatureSettings = "tnum"
             ),
-            color = accentDark
+            color = MaterialTheme.colorScheme.onSurface
         )
         Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
 
 @Composable
-private fun DuoWeeklyBarChart(
+private fun MinimalWeeklyBarChart(
     values: List<Int>,
     goalMinutes: Int,
     modifier: Modifier = Modifier
 ) {
-    val barColor = DuoColors.Blue
-    val todayBarColor = DuoColors.Green
-    val goalLineColor = DuoColors.Orange
-    val baseLineColor = MaterialTheme.colorScheme.outlineVariant
+    val barColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.24f)
+    val todayBarColor = MaterialTheme.colorScheme.primary
+    val goalLineColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
 
     val displayValues = if (values.size == 7) values else List(7) { idx -> values.getOrElse(idx) { 0 } }
     val maxVal = max(displayValues.maxOrNull() ?: 60, max(goalMinutes, 60)).toFloat() * 1.15f
@@ -426,19 +358,12 @@ private fun DuoWeeklyBarChart(
     Canvas(modifier = modifier) {
         val barCount = 7
         val slotWidth = size.width / barCount
-        val barWidth = (slotWidth * 0.54f).coerceAtMost(32.dp.toPx())
-        val chartHeight = size.height - 6.dp.toPx()
-
-        drawLine(
-            color = baseLineColor,
-            start = Offset(0f, chartHeight),
-            end = Offset(size.width, chartHeight),
-            strokeWidth = 2.dp.toPx()
-        )
+        val barWidth = (slotWidth * 0.40f).coerceAtMost(22.dp.toPx())
+        val chartHeight = size.height
 
         displayValues.forEachIndexed { index, mins ->
             val ratio = (mins.toFloat() / maxVal).coerceIn(0f, 1f)
-            val barHeight = max(ratio * chartHeight, 8.dp.toPx())
+            val barHeight = max(ratio * chartHeight, 6.dp.toPx())
             val x = slotWidth * index + (slotWidth - barWidth) / 2f
             val y = chartHeight - barHeight
 
@@ -446,7 +371,7 @@ private fun DuoWeeklyBarChart(
                 color = if (index == barCount - 1) todayBarColor else barColor,
                 topLeft = Offset(x, y),
                 size = Size(barWidth, barHeight),
-                cornerRadius = CornerRadius(10.dp.toPx(), 10.dp.toPx())
+                cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
             )
         }
 
@@ -456,8 +381,8 @@ private fun DuoWeeklyBarChart(
             color = goalLineColor,
             start = Offset(0f, goalY),
             end = Offset(size.width, goalY),
-            strokeWidth = 2.dp.toPx(),
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f), 0f)
+            strokeWidth = 1.dp.toPx(),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
         )
     }
 }

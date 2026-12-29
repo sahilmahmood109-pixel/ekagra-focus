@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BarChart
@@ -29,10 +29,7 @@ import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -72,19 +69,17 @@ import com.ekagra.focus.ui.screens.DashboardScreen
 import com.ekagra.focus.ui.screens.FocusScreen
 import com.ekagra.focus.ui.screens.ShieldScreen
 import com.ekagra.focus.ui.screens.TasksScreen
-import com.ekagra.focus.ui.theme.DuoColors
 import com.ekagra.focus.ui.theme.EkagraTheme
 
 private enum class EkagraTab(
     val label: String,
     val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector,
-    val accentColor: Color
+    val unselectedIcon: ImageVector
 ) {
-    FOCUS("Focus", Icons.Rounded.Timer, Icons.Outlined.Timer, DuoColors.Green),
-    TASKS("Quests", Icons.Rounded.CheckCircle, Icons.Outlined.CheckCircle, DuoColors.Blue),
-    DASHBOARD("Stats", Icons.Rounded.BarChart, Icons.Outlined.BarChart, DuoColors.Orange),
-    SHIELD("Shield", Icons.Rounded.Shield, Icons.Outlined.Shield, DuoColors.Purple)
+    FOCUS("Focus", Icons.Rounded.Timer, Icons.Outlined.Timer),
+    TASKS("Today", Icons.Rounded.CheckCircle, Icons.Outlined.CheckCircle),
+    DASHBOARD("Insights", Icons.Rounded.BarChart, Icons.Outlined.BarChart),
+    SHIELD("Shield", Icons.Rounded.Shield, Icons.Outlined.Shield)
 }
 
 class MainActivity : ComponentActivity() {
@@ -122,7 +117,7 @@ private fun EkagraApp(
             .background(MaterialTheme.colorScheme.background),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            DuoTopBar(
+            MinimalTopBar(
                 streakDays = uiState.data.streakDays,
                 xpPoints = uiState.data.xpPoints,
                 shieldActive = uiState.data.shieldActive,
@@ -132,7 +127,7 @@ private fun EkagraApp(
         bottomBar = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 HorizontalDivider(
-                    thickness = 2.dp,
+                    thickness = 0.75.dp,
                     color = MaterialTheme.colorScheme.outlineVariant
                 )
                 NavigationBar(
@@ -148,20 +143,20 @@ private fun EkagraApp(
                                 Icon(
                                     imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
                                     contentDescription = tab.label,
-                                    modifier = Modifier.size(26.dp)
+                                    modifier = Modifier.size(22.dp)
                                 )
                             },
                             label = {
                                 Text(
                                     text = tab.label,
                                     style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                                 )
                             },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = tab.accentColor,
-                                selectedTextColor = tab.accentColor,
-                                indicatorColor = tab.accentColor.copy(alpha = 0.14f),
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                indicatorColor = Color.Transparent,
                                 unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -193,7 +188,7 @@ private fun EkagraApp(
 
     val pendingUpdate = uiState.availableUpdate
     if (pendingUpdate != null) {
-        DuoUpdateDialog(
+        MinimalUpdateDialog(
             update = pendingUpdate,
             isDownloading = uiState.isDownloadingUpdate,
             progress = uiState.updateProgress,
@@ -205,122 +200,75 @@ private fun EkagraApp(
 }
 
 @Composable
-private fun DuoTopBar(
+private fun MinimalTopBar(
     streakDays: Int,
     xpPoints: Int,
     shieldActive: Boolean,
     onShieldClick: () -> Unit
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surface,
+        color = MaterialTheme.colorScheme.background,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
                     text = "ekagra",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 22.sp,
-                        letterSpacing = (-0.5).sp
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 20.sp,
+                        letterSpacing = (-0.4).sp
                     ),
-                    color = DuoColors.Green
+                    color = MaterialTheme.colorScheme.onBackground
                 )
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    StatPill(
-                        icon = Icons.Rounded.LocalFireDepartment,
-                        value = streakDays.toString(),
-                        tint = DuoColors.Orange,
-                        contentDescription = "Streak days"
-                    )
-                    StatPill(
-                        icon = Icons.Rounded.Star,
-                        value = xpPoints.toString(),
-                        tint = DuoColors.GoldDark,
-                        contentDescription = "XP points"
-                    )
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(
-                                if (shieldActive) DuoColors.Green.copy(alpha = 0.16f)
-                                else MaterialTheme.colorScheme.surfaceVariant
-                            )
-                            .border(
-                                width = 2.dp,
-                                color = if (shieldActive) DuoColors.Green else MaterialTheme.colorScheme.outlineVariant,
-                                shape = RoundedCornerShape(14.dp)
-                            )
-                            .clickable(onClick = onShieldClick)
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Shield,
-                            contentDescription = "Focus Shield",
-                            tint = if (shieldActive) DuoColors.GreenDark else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (shieldActive) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
                         )
-                    }
-                }
+                )
             }
-            HorizontalDivider(
-                thickness = 2.dp,
-                color = MaterialTheme.colorScheme.outlineVariant
-            )
+
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(
+                        width = 0.75.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                        shape = RoundedCornerShape(50)
+                    )
+                    .clickable(onClick = onShieldClick)
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = "${streakDays}d · $xpPoints",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFeatureSettings = "tnum",
+                        letterSpacing = 0.2.sp
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun StatPill(
-    icon: ImageVector,
-    value: String,
-    tint: Color,
-    contentDescription: String
-) {
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(tint.copy(alpha = 0.14f))
-            .border(
-                width = 2.dp,
-                color = tint.copy(alpha = 0.35f),
-                shape = RoundedCornerShape(14.dp)
-            )
-            .padding(horizontal = 9.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = tint,
-            modifier = Modifier.size(17.dp)
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.labelLarge.copy(
-                fontWeight = FontWeight.ExtraBold
-            ),
-            color = tint
-        )
-    }
-}
-
-@Composable
-private fun DuoUpdateDialog(
+private fun MinimalUpdateDialog(
     update: UpdateInfo,
     isDownloading: Boolean,
     progress: Float,
@@ -332,48 +280,41 @@ private fun DuoUpdateDialog(
         Surface(
             shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(2.dp, MaterialTheme.colorScheme.outlineVariant),
+            border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(24.dp),
+                    .padding(28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
                     modifier = Modifier
-                        .size(64.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(DuoColors.Blue.copy(alpha = 0.16f)),
-                    contentAlignment = Alignment.Center
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.SystemUpdate,
-                        contentDescription = null,
-                        tint = DuoColors.Blue,
-                        modifier = Modifier.size(34.dp)
+                    Text(
+                        text = "v${update.versionName}",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFeatureSettings = "tnum",
+                            letterSpacing = 0.6.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "New Update Ready!",
+                    text = "Update available",
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = "Ekagra v${update.versionName}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = DuoColors.Blue
-                )
-
                 if (update.releaseNotes.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     Text(
                         text = update.releaseNotes,
                         style = MaterialTheme.typography.bodyMedium,
@@ -383,21 +324,23 @@ private fun DuoUpdateDialog(
                 }
 
                 if (isDownloading) {
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(22.dp))
                     LinearProgressIndicator(
                         progress = { progress.coerceIn(0f, 1f) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(12.dp)
-                            .clip(RoundedCornerShape(6.dp)),
-                        color = DuoColors.Green,
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(50)),
+                        color = MaterialTheme.colorScheme.primary,
                         trackColor = MaterialTheme.colorScheme.surfaceVariant,
                         strokeCap = StrokeCap.Round
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "${(progress * 100).toInt()}% downloaded",
-                        style = MaterialTheme.typography.labelMedium,
+                        text = "${(progress * 100).toInt()}%",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFeatureSettings = "tnum"
+                        ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else if (!statusText.isNullOrBlank()) {
@@ -410,28 +353,32 @@ private fun DuoUpdateDialog(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
                 Button(
                     onClick = onDownload,
                     enabled = !isDownloading,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = DuoColors.Green,
-                        contentColor = Color.White,
-                        disabledContainerColor = DuoColors.Green.copy(alpha = 0.5f)
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(
+                        defaultElevation = 0.dp,
+                        pressedElevation = 0.dp
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp)
                 ) {
                     Text(
-                        text = if (isDownloading) "DOWNLOADING..." else "DOWNLOAD & INSTALL",
+                        text = if (isDownloading) "Downloading…" else "Update now",
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
                 TextButton(
                     onClick = onDismiss,
@@ -439,7 +386,7 @@ private fun DuoUpdateDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "LATER",
+                        text = "Not now",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
